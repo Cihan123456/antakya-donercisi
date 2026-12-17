@@ -4,7 +4,7 @@ service cloud.firestore {
   function validPrice(v){return v is int && v >= 0 && v <= 99999;}
   match /menu/prices {
    allow read: if true;
-   allow create, update: if request.auth != null && request.auth.uid == 'ANTAKYA_ADMIN_UID_REPLACE_ME'
+   allow create, update: if request.auth != null && request.auth.uid == 'T6gEXF3GUSaW4pCOuztRBrf1xt72'
     && request.resource.data.keys().hasOnly(['prices'])
     && request.resource.data.prices is map
     && request.resource.data.prices.keys().hasAll(["antakyaMenu","zurnaMenu","aileMenu","aileZurna","sandvicMenu","antakyaDurum","zurna","bazuka","yarimEkmek","tombik","iskenderTek","iskenderBuyuk","pilavTek","pilavBuyuk","beyti","atistirmalik","sogan5","sogan10","sogan20","porsiyonPatates","kulahPatates","tatli","ayranKucuk","ayranBuyuk","kolaSise","kutu","litre","sadeSoda","meyveliSoda"])
