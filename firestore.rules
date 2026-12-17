@@ -1,0 +1,44 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function validPrice(v){return v is int && v >= 0 && v <= 99999;}
+  match /menu/prices {
+   allow read: if true;
+   allow create, update: if request.auth != null && request.auth.uid == 'ANTAKYA_ADMIN_UID_REPLACE_ME'
+    && request.resource.data.keys().hasOnly(['prices'])
+    && request.resource.data.prices is map
+    && request.resource.data.prices.keys().hasAll(["antakyaMenu","zurnaMenu","aileMenu","aileZurna","sandvicMenu","antakyaDurum","zurna","bazuka","yarimEkmek","tombik","iskenderTek","iskenderBuyuk","pilavTek","pilavBuyuk","beyti","atistirmalik","sogan5","sogan10","sogan20","porsiyonPatates","kulahPatates","tatli","ayranKucuk","ayranBuyuk","kolaSise","kutu","litre","sadeSoda","meyveliSoda"])
+    && request.resource.data.prices.keys().hasOnly(["antakyaMenu","zurnaMenu","aileMenu","aileZurna","sandvicMenu","antakyaDurum","zurna","bazuka","yarimEkmek","tombik","iskenderTek","iskenderBuyuk","pilavTek","pilavBuyuk","beyti","atistirmalik","sogan5","sogan10","sogan20","porsiyonPatates","kulahPatates","tatli","ayranKucuk","ayranBuyuk","kolaSise","kutu","litre","sadeSoda","meyveliSoda"])
+    && validPrice(request.resource.data.prices.antakyaMenu)
+    && validPrice(request.resource.data.prices.zurnaMenu)
+    && validPrice(request.resource.data.prices.aileMenu)
+    && validPrice(request.resource.data.prices.aileZurna)
+    && validPrice(request.resource.data.prices.sandvicMenu)
+    && validPrice(request.resource.data.prices.antakyaDurum)
+    && validPrice(request.resource.data.prices.zurna)
+    && validPrice(request.resource.data.prices.bazuka)
+    && validPrice(request.resource.data.prices.yarimEkmek)
+    && validPrice(request.resource.data.prices.tombik)
+    && validPrice(request.resource.data.prices.iskenderTek)
+    && validPrice(request.resource.data.prices.iskenderBuyuk)
+    && validPrice(request.resource.data.prices.pilavTek)
+    && validPrice(request.resource.data.prices.pilavBuyuk)
+    && validPrice(request.resource.data.prices.beyti)
+    && validPrice(request.resource.data.prices.atistirmalik)
+    && validPrice(request.resource.data.prices.sogan5)
+    && validPrice(request.resource.data.prices.sogan10)
+    && validPrice(request.resource.data.prices.sogan20)
+    && validPrice(request.resource.data.prices.porsiyonPatates)
+    && validPrice(request.resource.data.prices.kulahPatates)
+    && validPrice(request.resource.data.prices.tatli)
+    && validPrice(request.resource.data.prices.ayranKucuk)
+    && validPrice(request.resource.data.prices.ayranBuyuk)
+    && validPrice(request.resource.data.prices.kolaSise)
+    && validPrice(request.resource.data.prices.kutu)
+    && validPrice(request.resource.data.prices.litre)
+    && validPrice(request.resource.data.prices.sadeSoda)
+    && validPrice(request.resource.data.prices.meyveliSoda);
+   allow delete: if false;
+  }
+ }
+}
