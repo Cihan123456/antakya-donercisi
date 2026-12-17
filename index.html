@@ -15,6 +15,7 @@ html{scroll-snap-type:y mandatory;overscroll-behavior-y:none}
   .screen>.page{width:100%;height:100%;min-width:0;min-height:0;aspect-ratio:auto}
   .screen>.page>img{width:100%;height:100%;object-fit:fill}
 }
+.price.digit-only{background:none;border-radius:0;overflow:visible;text-shadow:none;line-height:0}.price.digit-only[hidden]{display:none}
 </style><script src="menu-model.js"></script></head><body>
 <main class="menu" id="menu" aria-label="Antakya Hatay Dönercisi menüsü"></main><div class="privacy-control" id="privacy-wrap" hidden><button id="privacy" type="button">Analiz tercihleri</button></div>
 <div class="consent" id="consent" hidden><p>Menü kullanımını iyileştirmek için Google Analytics ile isteğe bağlı ziyaret ölçümü yapıyoruz. Kabul etmezseniz menüyü yine kullanabilirsiniz.</p><button id="accept" type="button">Kabul et</button><button id="decline" type="button">Reddet</button></div>
@@ -36,7 +37,58 @@ const home=sections.giris;
 [['Avantajlı menüler','avantajli',65,685],['Dürüm ve ekmek arası','durum',473,685],['Porsiyonlar','porsiyon',65,853],['Atıştırmalıklar ve tatlı','atistirmalik',473,853],['İçecekler','icecek',65,1008],['İletişim','iletisim',473,1008]].forEach(([l,id,x,y])=>hotspot(home,l,'#'+id,x,y,390,140,'category_select'));
 social(home,1165);social(sections.porsiyon,1205);social(sections.iletisim,1234);
 hotspot(sections.iletisim,'Sipariş hattını ara',links.order,90,614,755,118);hotspot(sections.iletisim,'Haritada aç',links.location,88,750,758,118);hotspot(sections.iletisim,'Instagram hesabı',links.instagram,85,885,760,112);hotspot(sections.iletisim,'Paket servis siparişi',links.order,75,1007,777,102);hotspot(sections.iletisim,'Toplu sipariş için ara',links.order,75,1117,777,106);
-function apply(data){config=normalizeData(data);for(const g of GROUPS){for(const [key,name,original] of g.rows){const b=sections[g.id].querySelector('[data-key="'+key+'"]');const l=sections[g.id].querySelector('[data-price-key="'+key+'"]');const n=config.prices[key];b.textContent=money(n);b.hidden=n===original;l.textContent=name+' — '+money(n);}}}
+
+// Digit-only rendering, following the established Baba Döner approach.
+// Coordinates are measured against the original Antakya artwork (928 x 1648).
+const digitGeometry={"antakyaMenu":[724,649,80,34],"zurnaMenu":[726,828,84,34],"aileMenu":[720,1007,105,33],"aileZurna":[719,1183,105,34],"sandvicMenu":[728,1364,82,34],"antakyaDurum":[691,610,81,39],"zurna":[688,763,87,40],"bazuka":[688,914,88,40],"yarimEkmek":[691,1065,84,40],"tombik":[690,1219,84,42],"iskenderTek":[499,716,78,31],"iskenderBuyuk":[708,716,78,31],"pilavTek":[500,922,78,30],"pilavBuyuk":[710,922,78,31],"beyti":[590,1106,99,37],"atistirmalik":[690,597,68,33],"sogan5":[716,743,43,31],"sogan10":[711,860,57,32],"sogan20":[702,982,70,32],"porsiyonPatates":[701,1106,69,32],"kulahPatates":[709,1229,61,33],"tatli":[709,1364,49,33],"ayranKucuk":[663,591,63,38],"ayranBuyuk":[663,723,64,38],"kolaSise":[664,857,63,38],"kutu":[669,990,58,37],"litre":[649,1125,85,37],"sadeSoda":[667,1256,62,38],"meyveliSoda":[664,1387,63,39]};
+const priceImages=new Map();
+function priceImage(url){
+ if(!priceImages.has(url)){priceImages.set(url,new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=url;}).catch(e=>{priceImages.delete(url);throw e;}));}
+ return priceImages.get(url);
+}
+function drawLiveDigits(el,key,value,original,section){
+ const g=digitGeometry[key];if(!g)return;
+ if(value===original){el.hidden=true;el.dataset.rendered='';return;}
+ if(el.dataset.rendered===String(value))return;
+ el.dataset.rendered=String(value);
+ const url=section.querySelector('img').src, dark=section.parentElement.id==='icecek';
+ priceImage(url).then(im=>{
+  if(el.dataset.rendered!==String(value)||!el.isConnected)return;
+  const [gx,gy,gw,gh]=g,pad=3,X=gx-pad,Y=gy-pad,W=gw+2*pad,H=gh+2*pad;
+  const tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;
+  const tx=tmp.getContext('2d',{willReadFrequently:true});
+  tx.drawImage(im,X*im.naturalWidth/928,Y*im.naturalHeight/1648,W*im.naturalWidth/928,H*im.naturalHeight/1648,0,0,W,H);
+  const src=tx.getImageData(0,0,W,H),pix=new Float32Array(src.data),patch=tx.createImageData(W,H),mask=new Uint8Array(W*H);
+  for(let y=pad;y<pad+gh;y++)for(let x=pad;x<pad+gw;x++){
+   const k=4*(y*W+x),r=src.data[k],g=src.data[k+1],b=src.data[k+2];
+   const ink=dark?(r>155&&g>125&&r-b>25):(r<180&&g<135&&b<135);
+   if(!ink)continue;
+   for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
+    const xx=x+dx,yy=y+dy;if(xx>=0&&xx<W&&yy>=0&&yy<H&&dx*dx+dy*dy<=9)mask[yy*W+xx]=1;
+   }
+  }
+  for(let y=0;y<H;y++){let x=0;while(x<W){if(!mask[y*W+x]){x++;continue;}const start=x;while(x<W&&mask[y*W+x])x++;const end=x-1;let a=start-1,b=end+1;if(a<0)a=b;if(b>=W)b=a;if(a<0||b>=W)continue;for(let j=start;j<=end;j++){const f=a===b?0:(j-a)/(b-a);for(let k=0;k<3;k++)pix[4*(y*W+j)+k]=src.data[4*(y*W+a)+k]*(1-f)+src.data[4*(y*W+b)+k]*f;}}}
+  for(let pass=0;pass<32;pass++)for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!mask[i])continue;const neighbors=[x>0?i-1:-1,x<W-1?i+1:-1,y>0?i-W:-1,y<H-1?i+W:-1];for(let c=0;c<3;c++){let sum=0,n=0;for(const j of neighbors){if(j>=0){sum+=pix[4*j+c];n++;}}pix[4*i+c]=sum/n;}}
+  for(let i=0;i<mask.length;i++)if(mask[i]){for(let c=0;c<3;c++)patch.data[4*i+c]=Math.round(pix[4*i+c]);patch.data[4*i+3]=255;}
+  tx.putImageData(patch,0,0);
+  const cv=document.createElement('canvas');cv.width=W*4;cv.height=H*4;cv.style.cssText='display:block;width:100%;height:100%;position:absolute;inset:0';
+  const ctx=cv.getContext('2d');ctx.scale(4,4);ctx.drawImage(tmp,0,0);
+  const str=new Intl.NumberFormat('tr-TR',{maximumFractionDigits:2}).format(value),old=new Intl.NumberFormat('tr-TR').format(original);
+  ctx.font='italic 900 100px Arial, sans-serif';ctx.textAlign='left';ctx.textBaseline='alphabetic';
+  const m=ctx.measureText(str),left=m.actualBoundingBoxLeft||0,right=m.actualBoundingBoxRight||m.width,asc=m.actualBoundingBoxAscent||73,desc=m.actualBoundingBoxDescent||0;
+  const bw=Math.max(1,left+right),bh=Math.max(1,asc+desc),dw=gw*Math.min(1,str.length/old.length);
+  ctx.save();ctx.translate(pad+gw-dw,pad);ctx.scale(dw/bw,gh/bh);
+  const fill=ctx.createLinearGradient(0,0,0,bh);
+  if(dark){fill.addColorStop(0,'#fffbd9');fill.addColorStop(.48,'#ffe884');fill.addColorStop(1,'#f6c348');}
+  else{fill.addColorStop(0,'#641014');fill.addColorStop(1,'#3b0808');}
+  ctx.fillStyle=fill;ctx.strokeStyle=fill;ctx.lineWidth=2.8;ctx.lineJoin='round';ctx.strokeText(str,left,asc);ctx.fillText(str,left,asc);ctx.restore();
+  if(el.dataset.rendered!==String(value)||!el.isConnected)return;
+  Object.assign(el.style,{left:X/928*100+'%',top:Y/1648*100+'%',width:W/928*100+'%',height:H/1648*100+'%'});
+  el.classList.add('digit-only');el.replaceChildren(cv);el.hidden=false;
+ }).catch(err=>{console.warn('Fiyat rakamı çizilemedi:',key,err);if(el.dataset.rendered===String(value)){el.dataset.rendered='';}});
+}
+
+function apply(data){config=normalizeData(data);for(const g of GROUPS){for(const [key,name,original] of g.rows){const b=sections[g.id].querySelector('[data-key="'+key+'"]');const l=sections[g.id].querySelector('[data-price-key="'+key+'"]');const n=config.prices[key];drawLiveDigits(b,key,n,original,sections[g.id]);l.textContent=name+' — '+money(n);}}}
 function choice(){try{return localStorage.getItem('antakya-analytics');}catch{return null;}}
 function setChoice(v){try{localStorage.setItem('antakya-analytics',v);}catch{}document.getElementById('consent').hidden=true;if(v==='yes')startGA();else if(analyticsOn){window['ga-disable-'+config.ga4]=true;analyticsOn=false;}}
 function startGA(){if(!config.ga4||analyticsOn)return;window['ga-disable-'+config.ga4]=false;if(!analyticsTag){window.dataLayer=window.dataLayer||[];window.gtag=function(){window.dataLayer.push(arguments)};window.gtag('js',new Date());window.gtag('config',config.ga4,{send_page_view:true,allow_google_signals:false,allow_ad_personalization_signals:false});analyticsTag=document.createElement('script');analyticsTag.async=true;analyticsTag.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(config.ga4);document.head.append(analyticsTag);}else{window.gtag('config',config.ga4,{send_page_view:true,allow_google_signals:false,allow_ad_personalization_signals:false});}analyticsOn=true;}
