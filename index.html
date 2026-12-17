@@ -7,6 +7,14 @@ html{scroll-snap-type:y mandatory;overscroll-behavior-y:none}
 .page{width:min(100%,56.31068vh);width:min(100%,56.31068dvh);flex:none;aspect-ratio:928/1648}
 .page img{object-fit:contain}
 .privacy-control{position:fixed;z-index:7;right:8px;bottom:8px}.privacy-control[hidden]{display:none}.privacy-control button{border:1px solid #c99143;background:#40131e;color:#ffe3ad;border-radius:8px;padding:6px 10px;font:12px system-ui,sans-serif}
+
+/* Same portrait viewport standard as Baba Döner and Gurme Pilav. */
+@media (orientation:portrait) and (max-width:768px){
+  .menu{width:100%;max-width:none}
+  .screen{width:100%;height:100vh;height:100dvh;min-height:100dvh}
+  .screen>.page{width:100%;height:100%;min-width:0;min-height:0;aspect-ratio:auto}
+  .screen>.page>img{width:100%;height:100%;object-fit:fill}
+}
 </style><script src="menu-model.js"></script></head><body>
 <main class="menu" id="menu" aria-label="Antakya Hatay Dönercisi menüsü"></main><div class="privacy-control" id="privacy-wrap" hidden><button id="privacy" type="button">Analiz tercihleri</button></div>
 <div class="consent" id="consent" hidden><p>Menü kullanımını iyileştirmek için Google Analytics ile isteğe bağlı ziyaret ölçümü yapıyoruz. Kabul etmezseniz menüyü yine kullanabilirsiniz.</p><button id="accept" type="button">Kabul et</button><button id="decline" type="button">Reddet</button></div>
